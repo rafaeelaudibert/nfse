@@ -105,7 +105,7 @@ function Dashboard() {
                     )}
                   </CardAction>
                 </CardHeader>
-                <CardContent className="space-y-3">
+                <CardContent className="flex-1 space-y-3">
                   <p className="text-2xl font-semibold tracking-tight tabular-nums">{formatMoney(t.amount, t.currency)}</p>
                   <p className="text-muted-foreground line-clamp-2 text-sm">{renderDescription(t.description, { competencia: todayInBrazil(), currency: t.currency, amount: t.amount })}</p>
                 </CardContent>
