@@ -139,9 +139,9 @@ export type Client = ClientData & { id: string; createdAt: string; updatedAt: st
 
 // ── Templates ──────────────────────────────────────────────────────────────────────────────────
 
-/** BACEN currency codes accepted in comExt/tpMoeda. */
+/** Banco Central currency codes (comExt/tpMoeda). Exports can be priced in any of them, BRL included. */
 export const CURRENCIES = {
-  BRL: { bacen: null, label: 'Real (BRL)', locale: 'pt-BR' },
+  BRL: { bacen: '790', label: 'Real (BRL)', locale: 'pt-BR' },
   USD: { bacen: '220', label: 'US dollar (USD)', locale: 'en-US' },
   EUR: { bacen: '978', label: 'Euro (EUR)', locale: 'de-DE' },
   GBP: { bacen: '540', label: 'Pound sterling (GBP)', locale: 'en-GB' },

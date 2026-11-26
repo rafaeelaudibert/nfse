@@ -25,10 +25,9 @@ async function parse<S extends z.ZodType>(schema: S, ctx: Ctx): Promise<z.infer<
   return result.data
 }
 
-/** Early feedback when saving; the same rule is enforced again when issuing. */
-function templateData(data: z.infer<typeof templateSchema>) {
-  const client = found(clients.get(data.clientId), 'Client')
-  if (client.kind === 'foreign' && data.currency === 'BRL') throw new HttpError(400, 'Invoices for foreign clients (exports) need a foreign currency.')
+async function templateData(ctx: Ctx) {
+  const data = await parse(templateSchema, ctx)
+  found(clients.get(data.clientId), 'Client')
   return data
 }
 
@@ -86,11 +85,11 @@ export const routes: Record<string, Handler> = {
   },
 
   'GET /api/templates': () => templates.list(),
-  'POST /api/templates': async (ctx) => json(templates.save(crypto.randomUUID(), templateData(await parse(templateSchema, ctx))), 201),
+  'POST /api/templates': async (ctx) => json(templates.save(crypto.randomUUID(), await templateData(ctx)), 201),
   'GET /api/templates/:id': ({ params }) => found(templates.get(params.id), 'Template'),
   'PUT /api/templates/:id': async (ctx) => {
     found(templates.get(ctx.params.id), 'Template')
-    return templates.save(ctx.params.id, templateData(await parse(templateSchema, ctx)))
+    return templates.save(ctx.params.id, await templateData(ctx))
   },
   'DELETE /api/templates/:id': ({ params }) => {
     templates.archive(params.id)

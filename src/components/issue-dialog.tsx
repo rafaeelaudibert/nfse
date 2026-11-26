@@ -144,7 +144,7 @@ export function IssueDialog({
                       inputMode="decimal"
                       placeholder={rateQuery.isLoading ? 'Fetching PTAX…' : ''}
                       value={rate}
-                      aria-invalid={!rateOk}
+                      aria-invalid={!rateOk && !rateQuery.isLoading}
                       onChange={(e) => setRateOverride(e.target.value.replace(',', '.'))}
                     />
                     {rateQuery.isLoading && (
@@ -154,7 +154,9 @@ export function IssueDialog({
                     )}
                   </InputGroup>
                   <FieldDescription>
-                    {rateQuery.data && !rateOverride
+                    {rateQuery.isLoading && !rateOverride
+                      ? 'Fetching the PTAX rate from Banco Central…'
+                      : rateQuery.data && !rateOverride
                       ? `PTAX ${rateQuery.data.type} of ${formatDate(rateQuery.data.date)} (Banco Central).`
                       : rateQuery.error
                         ? `Could not fetch PTAX: ${rateQuery.error.message}. Type the rate.`

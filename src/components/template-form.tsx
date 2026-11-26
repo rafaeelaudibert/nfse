@@ -4,7 +4,7 @@ import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-q
 import { useStore } from '@tanstack/react-form'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Info, Plus, Search, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { ClientDialog } from '@/components/client-dialog'
 import { useAppForm } from '@/components/form'
@@ -91,11 +91,6 @@ export function TemplateForm({ template }: { template?: Template }) {
   const client = clients.find((c) => c.id === clientId)
   const isExport = client?.kind === 'foreign'
 
-  // Exports must be priced in a foreign currency (comExt/tpMoeda).
-  useEffect(() => {
-    if (isExport && currency === 'BRL') form.setFieldValue('currency', 'USD')
-  }, [isExport, currency, form])
-
   return (
     <form
       onSubmit={(e) => {
@@ -133,10 +128,10 @@ export function TemplateForm({ template }: { template?: Template }) {
                 {(f) => (
                   <f.SelectField
                     label="Currency"
-                    options={Object.entries(CURRENCIES)
-                      .filter(([code]) => !isExport || code !== 'BRL')
-                      .map(([code, c]) => ({ value: code, label: c.label }))}
-                    description={isExport ? 'Converted to BRL with the PTAX rate when issuing.' : undefined}
+                    options={Object.entries(CURRENCIES).map(([code, c]) => ({ value: code, label: c.label }))}
+                    description={
+                      currency !== 'BRL' ? 'Converted to BRL with the PTAX rate when issuing.' : isExport ? 'Export priced in BRL: no conversion.' : undefined
+                    }
                   />
                 )}
               </form.AppField>

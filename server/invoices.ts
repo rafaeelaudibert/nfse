@@ -1,41 +1,13 @@
 import { renderDescription } from '../shared/description.ts'
 import { convertToBrl, toFixed2 } from '../shared/money.ts'
-import { CURRENCIES, DEFAULT_EXPORT, type CancelRequest, type Client, type Invoice, type IssueRequestData, type Settings, type Template } from '../shared/schemas.ts'
+import type { CancelRequest, Client, Invoice, IssueRequestData, Settings, Template } from '../shared/schemas.ts'
 import { config } from './config.ts'
 import { clients, getInvoiceRow, getLayout, insertInvoice, nextDps, now, setLayout, templates, toInvoice, updateInvoice, type InvoiceRow } from './db.ts'
 import { found, HttpError, requireSettings } from './http-error.ts'
 import { todayInBrazil } from './nfse/clock.ts'
-import { cancel, emit, type DpsRequest } from './nfse/issuer.ts'
+import { dpsRequest } from './dps-request.ts'
+import { cancel, emit } from './nfse/issuer.ts'
 import { sefin } from './sefin-session.ts'
-
-/** The DPS for an invoice row, with the current settings, template and client. */
-function dpsRequest(settings: Settings, template: Template, client: Client, row: InvoiceRow): DpsRequest {
-  const s = template.service
-  return {
-    environment: row.environment,
-    serie: row.serie,
-    nDps: row.n_dps,
-    dCompet: row.competencia,
-    issuer: { cnpj: settings.cnpj, municipio: settings.municipio, inscricaoMunicipal: settings.inscricaoMunicipal, regEspTrib: settings.regEspTrib },
-    tomador:
-      client.kind === 'br'
-        ? { ...client, kind: 'br' }
-        : { ...client, kind: 'foreign', address: { ...client.address, district: client.address.district || client.address.city } },
-    service: { cTribNac: s.cTribNac, cTribMun: s.cTribMun, cNBS: s.cNBS, description: row.description, infoComplementares: s.infoComplementares },
-    value: row.value_brl,
-    taxes: {
-      tpRetISSQN: s.tpRetISSQN,
-      piscofinsCst: s.piscofinsCst,
-      tpRetPisCofins: s.tpRetPisCofins,
-      totTrib: s.totTrib.mode === 'percent' ? s.totTrib : null,
-    },
-    export:
-      client.kind === 'foreign'
-        ? { ...(template.export ?? DEFAULT_EXPORT), currency: CURRENCIES[template.currency].bacen ?? '', foreignValue: row.value_foreign ?? '' }
-        : null,
-    ibscbs: s.ibscbs,
-  }
-}
 
 /**
  * Fiscal rules that span records (each record's own format is checked by its schema). Port of
@@ -46,10 +18,8 @@ function fiscalProblems(settings: Settings, template: Template, client: Client):
   const s = template.service
   if (client.kind === 'br') {
     if (s.tpRetISSQN === '2' && !client.address) p.push('E0237: ISS withheld by the client requires the client’s full address.')
-  } else {
-    // Checked at issue time too: the client's kind may have changed after the template was saved.
-    if (template.currency === 'BRL') p.push('Export invoices need a foreign currency in the template.')
-    if (s.tpRetISSQN !== '1') p.push('E0580: exports have no ISS withholding.')
+  } else if (s.tpRetISSQN !== '1') {
+    p.push('E0580: exports have no ISS withholding.')
   }
   if (s.tpRetISSQN === '2' && settings.regEspTrib !== 0) p.push('E0588: issuers with a special ISS regime are not subject to withholding.')
   if (!['00', '08', '09'].includes(s.piscofinsCst) && !s.tpRetPisCofins) p.push(`E0698: PIS/COFINS CST ${s.piscofinsCst} requires the withholding type.`)
