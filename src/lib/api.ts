@@ -1,6 +1,7 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query'
 import type {
   CancelRequest,
+  CertificateStatus,
   Client,
   ClientData,
   Currency,
@@ -42,7 +43,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 export const api = {
   status: () => request<Status>('GET', '/status'),
-  certificate: () => request<NonNullable<Status['certificate']>>('GET', '/certificate'),
+  certificate: () => request<CertificateStatus>('GET', '/certificate'),
   convenio: () => request<{ convenio: Record<string, unknown> | null }>('GET', '/convenio'),
   aliquota: (cTribNac: string, cTribMun: string, competencia?: string) =>
     request<{ aliquotas: { Incidencia?: string; Aliq?: number; DtIni?: string; DtFim?: string | null }[] }>(

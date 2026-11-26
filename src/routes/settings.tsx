@@ -134,7 +134,7 @@ function SettingsPage() {
             <CardHeader>
               <CardTitle>Environment</CardTitle>
               <CardDescription>
-                Set by <code className="text-xs">NFSE_ENVIRONMENT</code> in <code className="text-xs">wrangler.jsonc</code>.
+                Set by <code className="text-xs">NFSE_ENVIRONMENT</code> in <code className="text-xs">.env</code> (restart after changing it).
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
@@ -164,7 +164,7 @@ function CertificateCard() {
           <KeyRound className="size-5" /> A1 certificate
         </CardTitle>
         <CardDescription>
-          Stored as Worker secrets (<code className="text-xs">pnpm certificate</code>). Opening it wakes the gateway container.
+          Read from <code className="text-xs">CERT_PATH</code> / <code className="text-xs">CERT_PASSWORD</code> in <code className="text-xs">.env</code>.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">

@@ -1,0 +1,228 @@
+{
+  "base": {
+    "dh_emi": "2026-11-26T10:00:00-03:00",
+    "d_comp": "2026-11-26",
+    "ver_aplic": "nfse-local-1.0"
+  },
+  "cases": {
+    "domestic_cnpj": {
+      "issuer": {
+        "cnpj": "11222333000181",
+        "municipio": "4314902",
+        "inscricao_municipal": "12345",
+        "regime": {
+          "opSimpNac": 1,
+          "regEspTrib": 0
+        }
+      },
+      "service": {
+        "cTribNac": "010101",
+        "cTribMun": "",
+        "cNBS": "115022000",
+        "info_complementares": "Banco 001 & agência <0001> \"conta\" 'x' — ação\nlinha 2",
+        "tributos": {
+          "tpRetISSQN": "1",
+          "piscofins_cst": "00",
+          "tpRetPisCofins": "0",
+          "pTotTrib": {
+            "pTotTribFed": "11.33",
+            "pTotTribEst": "0",
+            "pTotTribMun": "2"
+          }
+        },
+        "ibscbs": {
+          "cIndOp": "030101",
+          "CST": "000",
+          "cClassTrib": "000001",
+          "indFinal": "0"
+        }
+      },
+      "note": {
+        "numero": 7,
+        "serie": "1",
+        "valor": "1500.50",
+        "descricao": "Serviços de desenvolvimento – novembro/2026 & manutenção <ok>",
+        "tomador": {
+          "cpf_cnpj": "11444777000161",
+          "nome": "Cliente Exemplo Ltda",
+          "email": "fin@cliente.com.br",
+          "im": "998877"
+        },
+        "comercio_exterior": null
+      }
+    },
+    "domestic_cpf": {
+      "issuer": {
+        "cnpj": "11222333000181",
+        "municipio": "4314902",
+        "inscricao_municipal": null,
+        "regime": {
+          "opSimpNac": 1,
+          "regEspTrib": 0
+        }
+      },
+      "service": {
+        "cTribNac": "171201",
+        "cTribMun": "001",
+        "cNBS": "118069000",
+        "info_complementares": "",
+        "tributos": {
+          "tpRetISSQN": "2",
+          "piscofins_cst": "08",
+          "indTotTrib": "0"
+        },
+        "ibscbs": {
+          "cIndOp": "030101",
+          "CST": "000",
+          "cClassTrib": "000001",
+          "indFinal": "1"
+        }
+      },
+      "note": {
+        "numero": 123456,
+        "serie": "2",
+        "valor": "99.9",
+        "descricao": "Consultoria",
+        "tomador": {
+          "cpf_cnpj": "11144477735",
+          "nome": "Fulano de Tal",
+          "endereco": {
+            "codigo_municipio": "4314902",
+            "cep": "90010-000",
+            "logradouro": "Rua dos Andradas",
+            "numero": "",
+            "complemento": "sala 2",
+            "bairro": "Centro Histórico"
+          }
+        },
+        "comercio_exterior": null
+      }
+    },
+    "export_nif": {
+      "issuer": {
+        "cnpj": "11222333000181",
+        "municipio": "4314902",
+        "inscricao_municipal": null,
+        "regime": {
+          "opSimpNac": 1,
+          "regEspTrib": 0
+        }
+      },
+      "service": {
+        "cTribNac": "010101",
+        "cTribMun": "",
+        "cNBS": "115022000",
+        "info_complementares": "",
+        "tributos": {
+          "tpRetISSQN": "1",
+          "piscofins_cst": "08",
+          "tpRetPisCofins": "0",
+          "pTotTrib": {
+            "pTotTribFed": "7.68",
+            "pTotTribEst": "0",
+            "pTotTribMun": "0"
+          }
+        },
+        "ibscbs": {
+          "cIndOp": "100301",
+          "CST": "410",
+          "cClassTrib": "410027",
+          "indFinal": "0"
+        }
+      },
+      "note": {
+        "numero": 1,
+        "serie": "1",
+        "valor": "5827.30",
+        "descricao": "Software development services - November 2026",
+        "tomador": {
+          "nif": "12-3456789",
+          "nome": "Acme Inc.",
+          "email": "billing@acme.example",
+          "endereco": {
+            "pais": "US",
+            "codigo_postal": "94105",
+            "cidade": "San Francisco",
+            "estado": "CA",
+            "logradouro": "Market St",
+            "numero": "1",
+            "complemento": "Suite 100",
+            "bairro": "SoMa"
+          }
+        },
+        "comercio_exterior": {
+          "exportacao": true,
+          "modo_prestacao": "1",
+          "vinculo": "0",
+          "moeda": "220",
+          "valor_moeda": "1000.00",
+          "pais_resultado": ""
+        }
+      }
+    },
+    "export_no_nif": {
+      "issuer": {
+        "cnpj": "11222333000181",
+        "municipio": "4314902",
+        "inscricao_municipal": "12345",
+        "regime": {
+          "opSimpNac": 1,
+          "regEspTrib": 6
+        }
+      },
+      "service": {
+        "cTribNac": "010101",
+        "cTribMun": "",
+        "cNBS": "115022000",
+        "info_complementares": "",
+        "tributos": {
+          "tpRetISSQN": "1",
+          "piscofins_cst": "08",
+          "tpRetPisCofins": "0",
+          "indTotTrib": "0"
+        },
+        "ibscbs": {
+          "cIndOp": "100301",
+          "CST": "410",
+          "cClassTrib": "410027",
+          "indFinal": "0"
+        }
+      },
+      "note": {
+        "numero": 2,
+        "serie": "1",
+        "valor": "1200.00",
+        "descricao": "Consulting – {GBP}",
+        "tomador": {
+          "motivo_sem_nif": "2",
+          "nome": "Widgets Ltd",
+          "endereco": {
+            "pais": "GB",
+            "codigo_postal": "EC1A 1BB",
+            "cidade": "London",
+            "estado": "London",
+            "logradouro": "King St",
+            "numero": "10",
+            "complemento": "",
+            "bairro": "London"
+          }
+        },
+        "comercio_exterior": {
+          "exportacao": true,
+          "modo_prestacao": "4",
+          "vinculo": "3",
+          "moeda": "540",
+          "valor_moeda": "160.5",
+          "pais_resultado": "IE"
+        }
+      }
+    }
+  },
+  "cancel": {
+    "chave": "43149022211222333000181000000000000126110000000001",
+    "autor": "11222333000181",
+    "motivo": 2,
+    "justificativa": "Serviço não prestado — cliente desistiu & pediu",
+    "dh_evento": "2026-11-26T10:05:00-03:00"
+  }
+}

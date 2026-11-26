@@ -17,6 +17,7 @@ import { Route as InvoicesIdRouteImport } from './routes/invoices/$id'
 import { Route as TemplatesIndexRouteImport } from './routes/templates/index'
 import { Route as TemplatesIdRouteImport } from './routes/templates/$id'
 import { Route as TemplatesNewRouteImport } from './routes/templates/new'
+import { Route as InvoicesIdDanfseRouteImport } from './routes/invoices/$id_.danfse'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -58,6 +59,11 @@ const TemplatesNewRoute = TemplatesNewRouteImport.update({
   path: '/templates/new',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InvoicesIdDanfseRoute = InvoicesIdDanfseRouteImport.update({
+  id: '/invoices/$id_/danfse',
+  path: '/invoices/$id/danfse',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -68,6 +74,7 @@ export interface FileRoutesByFullPath {
   '/clients/': typeof ClientsIndexRoute
   '/invoices/': typeof InvoicesIndexRoute
   '/templates/': typeof TemplatesIndexRoute
+  '/invoices/$id/danfse': typeof InvoicesIdDanfseRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -78,6 +85,7 @@ export interface FileRoutesByTo {
   '/clients': typeof ClientsIndexRoute
   '/invoices': typeof InvoicesIndexRoute
   '/templates': typeof TemplatesIndexRoute
+  '/invoices/$id/danfse': typeof InvoicesIdDanfseRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -89,6 +97,7 @@ export interface FileRoutesById {
   '/clients/': typeof ClientsIndexRoute
   '/invoices/': typeof InvoicesIndexRoute
   '/templates/': typeof TemplatesIndexRoute
+  '/invoices/$id_/danfse': typeof InvoicesIdDanfseRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -101,6 +110,7 @@ export interface FileRouteTypes {
     | '/clients/'
     | '/invoices/'
     | '/templates/'
+    | '/invoices/$id/danfse'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -111,6 +121,7 @@ export interface FileRouteTypes {
     | '/clients'
     | '/invoices'
     | '/templates'
+    | '/invoices/$id/danfse'
   id:
     | '__root__'
     | '/'
@@ -121,6 +132,7 @@ export interface FileRouteTypes {
     | '/clients/'
     | '/invoices/'
     | '/templates/'
+    | '/invoices/$id_/danfse'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -132,6 +144,7 @@ export interface RootRouteChildren {
   ClientsIndexRoute: typeof ClientsIndexRoute
   InvoicesIndexRoute: typeof InvoicesIndexRoute
   TemplatesIndexRoute: typeof TemplatesIndexRoute
+  InvoicesIdDanfseRoute: typeof InvoicesIdDanfseRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -192,6 +205,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TemplatesNewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/invoices/$id_/danfse': {
+      id: '/invoices/$id_/danfse'
+      path: '/invoices/$id/danfse'
+      fullPath: '/invoices/$id/danfse'
+      preLoaderRoute: typeof InvoicesIdDanfseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -204,6 +224,7 @@ const rootRouteChildren: RootRouteChildren = {
   ClientsIndexRoute: ClientsIndexRoute,
   InvoicesIndexRoute: InvoicesIndexRoute,
   TemplatesIndexRoute: TemplatesIndexRoute,
+  InvoicesIdDanfseRoute: InvoicesIdDanfseRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

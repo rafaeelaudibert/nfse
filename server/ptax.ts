@@ -1,5 +1,5 @@
-import { HTTPException } from 'hono/http-exception'
-import type { Currency, ExchangeRate } from '../shared/schemas'
+import type { Currency, ExchangeRate } from '../shared/schemas.ts'
+import { HttpError } from './http-error.ts'
 
 const OLINDA = 'https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata'
 
@@ -14,7 +14,7 @@ const shiftDays = (iso: string, days: number) => {
   return d.toISOString().slice(0, 10)
 }
 
-interface PtaxQuote {
+interface Quote {
   cotacaoCompra: number
   cotacaoVenda: number
   dataHoraCotacao: string
@@ -26,18 +26,20 @@ interface PtaxQuote {
  * in foreign currency; confirm with your accountant). Source: Banco Central do Brasil.
  */
 export async function ptax(currency: Exclude<Currency, 'BRL'>, date: string, type: 'compra' | 'venda'): Promise<ExchangeRate> {
-  const start = shiftDays(date, -10)
-  const end = shiftDays(date, -1)
   const url =
     `${OLINDA}/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)` +
-    `?@moeda='${currency}'&@dataInicial='${mdY(start)}'&@dataFinalCotacao='${mdY(end)}'` +
+    `?@moeda='${currency}'&@dataInicial='${mdY(shiftDays(date, -10))}'&@dataFinalCotacao='${mdY(shiftDays(date, -1))}'` +
     `&$format=json&$select=cotacaoCompra,cotacaoVenda,dataHoraCotacao,tipoBoletim`
-  const res = await fetch(url, { headers: { accept: 'application/json' }, cf: { cacheTtl: 3600, cacheEverything: true } })
-  if (!res.ok) throw new HTTPException(502, { message: `Banco Central PTAX API returned HTTP ${res.status}` })
-  const { value } = (await res.json()) as { value: PtaxQuote[] }
-  const closing = value.filter((q) => q.tipoBoletim === 'Fechamento').sort((a, b) => a.dataHoraCotacao.localeCompare(b.dataHoraCotacao))
-  const last = closing.at(-1)
-  if (!last) throw new HTTPException(502, { message: `No PTAX closing rate for ${currency} before ${date}` })
+  const res = await fetch(url, { headers: { accept: 'application/json' } }).catch((e: Error) => {
+    throw new HttpError(502, `Banco Central PTAX API unreachable: ${e.message}`)
+  })
+  if (!res.ok) throw new HttpError(502, `Banco Central PTAX API returned HTTP ${res.status}`)
+  const { value } = (await res.json()) as { value: Quote[] }
+  const last = value
+    .filter((q) => q.tipoBoletim === 'Fechamento')
+    .sort((a, b) => a.dataHoraCotacao.localeCompare(b.dataHoraCotacao))
+    .at(-1)
+  if (!last) throw new HttpError(502, `No PTAX closing rate for ${currency} before ${date}`)
   const rate = type === 'compra' ? last.cotacaoCompra : last.cotacaoVenda
   return { currency, type, rate: rate.toFixed(4), date: last.dataHoraCotacao.slice(0, 10), quotedAt: last.dataHoraCotacao }
 }

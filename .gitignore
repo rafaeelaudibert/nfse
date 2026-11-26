@@ -1,8 +1,9 @@
 node_modules
 dist
-.wrangler
-.dev.vars
+data
+.env
 *.pfx
+!server/nfse/fixtures/*.pfx
 *.p12
 *.pem
 .DS_Store

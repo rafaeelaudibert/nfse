@@ -50,9 +50,9 @@ function InvoiceDetail() {
             {inv.hasXml && (
               <>
                 <Button variant="outline" asChild>
-                  <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" rel="noreferrer">
-                    <FileDown /> PDF
-                  </a>
+                  <Link to="/invoices/$id/danfse" params={{ id: inv.id }} target="_blank">
+                    <FileDown /> DANFSe
+                  </Link>
                 </Button>
                 <Button variant="outline" asChild>
                   <a href={`/api/invoices/${inv.id}/xml`}>
@@ -112,7 +112,6 @@ function InvoiceDetail() {
               </Item>
               <Item label="Competência">{formatDate(inv.competencia)}</Item>
               <Item label="Issued at">{formatDate(inv.issuedAt, true)}</Item>
-              <Item label="Created by">{inv.createdBy ?? '—'}</Item>
               <Item label="DPS">
                 {inv.serie}/{inv.nDps}
               </Item>

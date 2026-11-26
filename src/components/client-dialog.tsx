@@ -1,4 +1,5 @@
 import { clientSchema, type Client, type ClientData } from '@shared/schemas'
+import { z } from 'zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useStore } from '@tanstack/react-form'
 import { toast } from 'sonner'
@@ -6,11 +7,19 @@ import { useAppForm } from '@/components/form'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { FieldGroup, FieldLegend, FieldSet } from '@/components/ui/field'
+import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
+import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { api } from '@/lib/api'
 
-const EMPTY_ADDRESS = { country: '', postalCode: '', city: '', region: '', street: '', number: '', complement: '', district: '' }
+// One address object serves both kinds: country…district abroad, cep/municipio + street… in Brazil.
+const EMPTY_ADDRESS = { country: '', postalCode: '', city: '', region: '', street: '', number: '', complement: '', district: '', cep: '', municipio: '' }
+
+/** The form keeps every field; a Brazilian client without an address sends `address: null`. */
+const formSchema = z
+  .any()
+  .transform((v: ClientFormValues): unknown => (v.kind === 'br' && !v.hasAddress ? { ...v, address: null } : v))
+  .pipe(clientSchema)
 
 interface ClientFormValues {
   kind: 'br' | 'foreign'
@@ -20,6 +29,7 @@ interface ClientFormValues {
   inscricaoMunicipal: string
   nif: string
   noNifReason: '' | '1' | '2'
+  hasAddress: boolean
   address: typeof EMPTY_ADDRESS
 }
 
@@ -32,7 +42,8 @@ function defaults(client?: Client): ClientFormValues {
     inscricaoMunicipal: client?.kind === 'br' ? client.inscricaoMunicipal : '',
     nif: client?.kind === 'foreign' ? client.nif : '',
     noNifReason: client?.kind === 'foreign' ? client.noNifReason : '',
-    address: client?.kind === 'foreign' ? client.address : EMPTY_ADDRESS,
+    hasAddress: client?.kind === 'br' && client.address !== null,
+    address: { ...EMPTY_ADDRESS, ...client?.address },
   }
 }
 
@@ -59,12 +70,13 @@ export function ClientDialog({
   })
   const form = useAppForm({
     defaultValues: defaults(client),
-    validators: { onChange: clientSchema as never },
+    validators: { onChange: formSchema as never },
     onSubmit: async ({ value }) => {
-      await save.mutateAsync(clientSchema.parse(value)).catch(() => undefined)
+      await save.mutateAsync(formSchema.parse(value)).catch(() => undefined)
     },
   })
   const kind = useStore(form.store, (s) => s.values.kind)
+  const hasAddress = useStore(form.store, (s) => s.values.hasAddress)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -92,10 +104,34 @@ export function ClientDialog({
             </form.Field>
             <form.AppField name="name">{(f) => <f.TextField label="Name" autoFocus />}</form.AppField>
             {kind === 'br' ? (
+              <>
               <div className="grid gap-4 sm:grid-cols-2">
                 <form.AppField name="document">{(f) => <f.TextField label="CPF / CNPJ" inputMode="numeric" />}</form.AppField>
                 <form.AppField name="inscricaoMunicipal">{(f) => <f.TextField label="Inscrição municipal" description="Optional." />}</form.AppField>
               </div>
+              <form.Field name="hasAddress">
+                {(f) => (
+                  <Field orientation="horizontal">
+                    <Switch id="hasAddress" checked={f.state.value} onCheckedChange={(v) => f.handleChange(v)} />
+                    <FieldLabel htmlFor="hasAddress" className="font-normal">
+                      Address — required when this client withholds the ISS
+                    </FieldLabel>
+                  </Field>
+                )}
+              </form.Field>
+              {hasAddress && (
+                <div className="grid gap-4 sm:grid-cols-6">
+                  <form.AppField name="address.street">{(f) => <f.TextField label="Street" className="sm:col-span-4" />}</form.AppField>
+                  <form.AppField name="address.number">{(f) => <f.TextField label="Number" className="sm:col-span-2" />}</form.AppField>
+                  <form.AppField name="address.complement">{(f) => <f.TextField label="Complement" className="sm:col-span-3" />}</form.AppField>
+                  <form.AppField name="address.district">{(f) => <f.TextField label="District (bairro)" className="sm:col-span-3" />}</form.AppField>
+                  <form.AppField name="address.cep">{(f) => <f.TextField label="CEP" inputMode="numeric" className="sm:col-span-3" />}</form.AppField>
+                  <form.AppField name="address.municipio">
+                    {(f) => <f.TextField label="Municipality (IBGE)" placeholder="4314902" inputMode="numeric" className="sm:col-span-3" />}
+                  </form.AppField>
+                </div>
+              )}
+              </>
             ) : (
               <>
                 <div className="grid gap-4 sm:grid-cols-2">

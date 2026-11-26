@@ -1,5 +1,5 @@
 {
   "files": [],
-  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.worker.json" }],
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.server.json" }],
   "compilerOptions": { "paths": { "@/*": ["./src/*"], "@shared/*": ["./shared/*"] } }
 }

@@ -1,9 +1,31 @@
 import { z } from 'zod'
+import { digits, validCnpj, validCpf } from './documents.ts'
 
 export const ENVIRONMENTS = ['homologacao', 'producao'] as const
 export type Environment = (typeof ENVIRONMENTS)[number]
 
-export const onlyDigits = (s: string) => s.replace(/\D/g, '')
+
+/**
+ * Most DPS text types derive from the XSD's TSString: Latin-1 (U+0020–U+00FF), one line, no
+ * leading/trailing spaces. Typographic characters are mapped to their ASCII look-alikes; anything
+ * else outside Latin-1 is refused instead of being rejected later by SEFIN (E1235).
+ */
+function toLatin1Line(s: string): string {
+  return s
+    .replace(/[\u2018\u2019\u201A\u2032]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u2033]/g, '"')
+    .replace(/[\u2013\u2014\u2212\u2022]/g, '-')
+    .replace(/\u2026/g, '...')
+    .replace(/[\s\u00A0]+/g, ' ')
+    .trim()
+}
+
+const latin1 = (max: number) =>
+  z
+    .string()
+    .transform(toLatin1Line)
+    .refine((s) => /^[\x20-\xFF]*$/.test(s), 'Only Latin-1 characters (no emoji or symbols)')
+    .refine((s) => s.length <= max, `At most ${max} characters`)
 
 const decimal = z
   .string()
@@ -11,11 +33,16 @@ const decimal = z
   .transform((s) => s.replace(/\s/g, ''))
   .refine((s) => /^\d+(\.\d{1,4})?$/.test(s), 'Use a number like 1234.56')
 
+const percent = z
+  .string()
+  .trim()
+  .refine((s) => /^\d{1,3}(\.\d{1,2})?$/.test(s) && Number(s) <= 100, 'A percentage from 0 to 100, up to 2 decimals')
+
 const optionalDigits = (n: number, label: string) =>
   z
     .string()
     .trim()
-    .transform(onlyDigits)
+    .transform(digits)
     .refine((s) => s === '' || s.length === n, `${label} must have ${n} digits`)
 
 // ── Issuer (the company that issues the NFS-e) ─────────────────────────────────────────────────
@@ -25,8 +52,8 @@ export const settingsSchema = z.object({
   cnpj: z
     .string()
     .trim()
-    .transform(onlyDigits)
-    .refine((s) => s.length === 14, 'CNPJ must have 14 digits'),
+    .transform(digits)
+    .refine(validCnpj, 'Invalid CNPJ (check digits)'),
   /** IBGE code of the issuer's municipality. Porto Alegre = 4314902. */
   municipio: z.string().trim().regex(/^\d{7}$/, '7-digit IBGE code'),
   /** Only if the municipality registered the company in the national taxpayer register (CNC). */
@@ -57,12 +84,25 @@ export const foreignAddressSchema = z.object({
   postalCode: z.string().trim().min(1, 'Required').max(11),
   city: z.string().trim().min(1, 'Required').max(60),
   region: z.string().trim().min(1, 'Required').max(60),
-  street: z.string().trim().min(1, 'Required').max(255),
-  number: z.string().trim().min(1, 'Required').max(60),
-  complement: z.string().trim().max(156).default(''),
+  street: latin1(255).refine(Boolean, 'Required'),
+  number: latin1(60).refine(Boolean, 'Required'),
+  complement: latin1(156).default(''),
   /** Required by the XSD even abroad; defaults to the city when empty. */
-  district: z.string().trim().max(60).default(''),
+  district: latin1(60).default(''),
 })
+
+/** Brazilian address: only needed when the client withholds the ISS (E0237). */
+const brazilAddressSchema = z.object({
+  cep: z.string().trim().transform(digits).refine((s) => s.length === 8, 'CEP must have 8 digits'),
+  /** IBGE code of the client's municipality. */
+  municipio: z.string().trim().regex(/^\d{7}$/, '7-digit IBGE code'),
+  street: latin1(255).refine(Boolean, 'Required'),
+  number: latin1(60).default(''),
+  complement: latin1(156).default(''),
+  district: latin1(60).refine(Boolean, 'Required'),
+})
+export type BrazilAddress = z.infer<typeof brazilAddressSchema>
+export type ForeignAddress = z.infer<typeof foreignAddressSchema>
 
 const brClient = z.object({
   kind: z.literal('br'),
@@ -70,10 +110,11 @@ const brClient = z.object({
   document: z
     .string()
     .trim()
-    .transform(onlyDigits)
-    .refine((s) => s.length === 11 || s.length === 14, 'CPF (11) or CNPJ (14) digits'),
-  email: z.string().trim().email().or(z.literal('')).default(''),
-  inscricaoMunicipal: z.string().trim().default(''),
+    .transform(digits)
+    .refine((s) => (s.length === 14 ? validCnpj(s) : validCpf(s)), 'Invalid CPF or CNPJ (check digits)'),
+  email: z.string().trim().email().max(80).or(z.literal('')).default(''),
+  inscricaoMunicipal: z.string().trim().transform(digits).default(''),
+  address: brazilAddressSchema.nullable().default(null),
 })
 
 const foreignClient = z.object({
@@ -82,7 +123,7 @@ const foreignClient = z.object({
   /** Tax ID in the client's country (EIN, VAT…). Leave empty and pick a reason when there is none. */
   nif: z.string().trim().max(40).default(''),
   noNifReason: z.enum(['', '1', '2']).default(''),
-  email: z.string().trim().email().or(z.literal('')).default(''),
+  email: z.string().trim().email().max(80).or(z.literal('')).default(''),
   address: foreignAddressSchema,
 })
 
@@ -93,7 +134,6 @@ export const clientSchema = z
       ctx.addIssue({ code: 'custom', path: ['nif'], message: 'Inform the tax ID or why there is none' })
     }
   })
-export type ClientInput = z.input<typeof clientSchema>
 export type ClientData = z.infer<typeof clientSchema>
 export type Client = ClientData & { id: string; createdAt: string; updatedAt: string }
 
@@ -111,12 +151,12 @@ export const currencySchema = z.enum(Object.keys(CURRENCIES) as [Currency, ...Cu
 
 export const serviceSchema = z.object({
   /** Código de Tributação Nacional (LC 116 item, 6 digits). */
-  cTribNac: z.string().trim().transform(onlyDigits).refine((s) => s.length === 6, '6 digits, e.g. 010101'),
+  cTribNac: z.string().trim().transform(digits).refine((s) => s.length === 6, '6 digits, e.g. 010101'),
   /** Municipal breakdown of the code, only where the municipality uses one. */
   cTribMun: optionalDigits(3, 'cTribMun').default(''),
   /** NBS item (9 digits). Required with the IBS/CBS group. */
-  cNBS: z.string().trim().transform(onlyDigits).refine((s) => s.length === 9, '9 digits'),
-  infoComplementares: z.string().trim().max(2000).default(''),
+  cNBS: z.string().trim().transform(digits).refine((s) => s.length === 9, '9 digits'),
+  infoComplementares: latin1(2000).default(''),
   /** 1 = not withheld, 2 = withheld by the client. */
   tpRetISSQN: z.enum(['1', '2']).default('1'),
   /** PIS/COFINS CST: 00 = none, 08 = no incidence, 01 = taxable (cumulative)… */
@@ -128,9 +168,9 @@ export const serviceSchema = z.object({
     z.object({ mode: z.literal('none') }),
     z.object({
       mode: z.literal('percent'),
-      federal: decimal,
-      estadual: decimal,
-      municipal: decimal,
+      federal: percent,
+      estadual: percent,
+      municipal: percent,
     }),
   ]),
   /** IBS/CBS classification — mandatory for Lucro Presumido/Real since Oct/Dec 2026. */
@@ -149,9 +189,9 @@ export const exportSchema = z.object({
   /** 0 no relationship with the client … 6 other */
   relationship: z.enum(['0', '1', '2', '3', '4', '5', '6']).default('0'),
   /** Country where the result of the service happens (ISO). Defaults to the client's country. */
-  resultCountry: z.string().trim().toUpperCase().regex(/^([A-Z]{2})?$/).default(''),
+  resultCountry: z.string().trim().toUpperCase().regex(/^([A-Z]{2})?$/).refine((c) => c !== 'BR', 'Not BR').default(''),
 })
-export type ExportInfo = z.infer<typeof exportSchema>
+export const DEFAULT_EXPORT = exportSchema.parse({})
 
 export const templateSchema = z.object({
   name: z.string().trim().min(1, 'Required').max(120),
@@ -170,6 +210,15 @@ export type Template = TemplateData & { id: string; createdAt: string; updatedAt
 
 // ── Invoices ───────────────────────────────────────────────────────────────────────────────────
 
+/** YYYY-MM-DD */
+export const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD')
+  .refine((s) => {
+    const d = new Date(`${s}T12:00:00Z`)
+    return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(s)
+  }, 'Not a valid date')
+
 export const INVOICE_STATUSES = ['pending', 'issued', 'rejected', 'error', 'cancelled'] as const
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number]
 
@@ -178,13 +227,13 @@ export const issueRequestSchema = z.object({
   requestId: z.string().uuid(),
   templateId: z.string().min(1),
   /** Date of the service (dCompet), YYYY-MM-DD, never after today. */
-  competencia: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  competencia: isoDate,
   /** Optional overrides of the template for this invoice. */
   description: z.string().trim().min(1).max(2000).optional(),
   amount: decimal.optional(),
   /** Required for foreign currencies: BRL per unit of the currency. */
   exchangeRate: decimal.optional(),
-  exchangeRateDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  exchangeRateDate: isoDate.optional(),
 })
 export type IssueRequest = z.input<typeof issueRequestSchema>
 export type IssueRequestData = z.infer<typeof issueRequestSchema>
@@ -218,7 +267,6 @@ export interface Invoice {
   errors: InvoiceError[]
   alerts: string[]
   hasXml: boolean
-  createdBy: string | null
   createdAt: string
   issuedAt: string | null
   cancelledAt: string | null
@@ -228,7 +276,7 @@ export interface Invoice {
 export const cancelRequestSchema = z.object({
   /** 1 = issuing error, 2 = service not provided, 9 = other */
   motivo: z.enum(['1', '2', '9']),
-  justificativa: z.string().trim().min(15, 'At least 15 characters').max(255),
+  justificativa: latin1(255).refine((s) => s.length >= 15, 'At least 15 characters'),
 })
 export type CancelRequest = z.infer<typeof cancelRequestSchema>
 
@@ -243,10 +291,9 @@ export interface ExchangeRate {
 
 export interface Status {
   environment: Environment
-  user: string | null
   settingsComplete: boolean
-  certificate:
-    | { ok: true; holder: string; cnpj: string | null; notAfter: string; matchesIssuer: boolean | null }
-    | { ok: false; error: string }
-    | null
 }
+
+export type CertificateStatus =
+  | { ok: true; holder: string; cnpj: string | null; notAfter: string; matchesIssuer: boolean | null }
+  | { ok: false; error: string }

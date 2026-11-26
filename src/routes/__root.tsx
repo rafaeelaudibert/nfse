@@ -25,7 +25,7 @@ function RootLayout() {
   const { resolvedTheme, setTheme } = useTheme()
   return (
     <div className="bg-background min-h-svh">
-      <header className="bg-background/80 sticky top-0 z-40 border-b backdrop-blur">
+      <header className="bg-background/80 sticky top-0 z-40 border-b backdrop-blur print:hidden">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
           <Link to="/" className="flex items-center gap-2 font-semibold">
             <span className="bg-primary text-primary-foreground grid size-7 place-items-center rounded-md text-xs font-bold">NF</span>
@@ -46,14 +46,13 @@ function RootLayout() {
           </nav>
           <div className="ml-auto flex items-center gap-3">
             {status && <EnvironmentBadge environment={status.environment} />}
-            {status?.user && <span className="text-muted-foreground hidden text-xs lg:inline">{status.user}</span>}
             <Button variant="ghost" size="icon" aria-label="Toggle theme" onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
               {resolvedTheme === 'dark' ? <Sun /> : <Moon />}
             </Button>
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-8">
+      <main className="mx-auto max-w-6xl px-4 py-8 print:p-0">
         <Outlet />
       </main>
     </div>

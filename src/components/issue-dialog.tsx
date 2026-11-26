@@ -207,9 +207,9 @@ function IssueResult({ invoice, retrying, onRetry, onClose }: { invoice: Invoice
         </div>
         <DialogFooter className="sm:justify-center">
           <Button variant="outline" asChild>
-            <a href={`/api/invoices/${invoice.id}/pdf`} target="_blank" rel="noreferrer">
-              <FileDown /> PDF
-            </a>
+            <Link to="/invoices/$id/danfse" params={{ id: invoice.id }} target="_blank">
+              <FileDown /> DANFSe
+            </Link>
           </Button>
           {invoice.chave && (
             <Button variant="outline" asChild>

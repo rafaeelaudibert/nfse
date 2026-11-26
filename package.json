@@ -4,17 +4,12 @@
   "type": "module",
   "packageManager": "pnpm@12.14.0",
   "scripts": {
-    "dev": "concurrently -k -n web,worker -c cyan,magenta \"vite\" \"wrangler dev --port 8787\"",
+    "dev": "concurrently -k -n api,web -c magenta,cyan \"node --openssl-legacy-provider --disable-warning=ExperimentalWarning --watch server/main.ts\" \"vite\"",
+    "start": "vite build && node --openssl-legacy-provider --disable-warning=ExperimentalWarning server/main.ts",
     "build": "vite build",
-    "deploy": "pnpm build && pnpm deploy:ci",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.worker.json",
-    "test": "vitest run",
-    "migrate:local": "wrangler d1 migrations apply nfse --local",
-    "migrate:remote": "wrangler d1 migrations apply nfse --remote",
-    "certificate": "node scripts/upload-certificate.mjs",
-    "cf-typegen": "wrangler types --strict-vars false worker/worker-configuration.d.ts",
-    "ci": "pnpm typecheck && pnpm test && pnpm build",
-    "deploy:ci": "wrangler d1 migrations apply nfse --remote && wrangler deploy"
+    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.server.json",
+    "test": "NODE_OPTIONS=--openssl-legacy-provider vitest run",
+    "check": "pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
@@ -34,8 +29,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/containers": "^0.3.7",
-    "@cloudflare/workers-types": "^5.20261125.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/router-plugin": "^1.169.0",
     "@types/node": "^26.6.10",
@@ -43,12 +36,12 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "concurrently": "^10.0.7",
-    "hono": "^4.13.22",
-    "jose": "^6.2.18",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
-    "vitest": "^5.1.2",
-    "wrangler": "^4.168.0"
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.18"
   }
 }

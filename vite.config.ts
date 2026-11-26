@@ -15,7 +15,7 @@ export default defineConfig({
   build: { outDir: 'dist/client', emptyOutDir: true },
   server: {
     port: 5173,
-    // `pnpm dev` runs `wrangler dev` on 8787 for the API and the gateway container.
-    proxy: { '/api': 'http://localhost:8787' },
+    // `pnpm dev` runs the API (server/main.ts) on 8787.
+    proxy: { '/api': 'http://127.0.0.1:8787' },
   },
 })
