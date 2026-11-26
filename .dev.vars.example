@@ -1,0 +1,8 @@
+# Copy to .dev.vars for `pnpm dev`. Never commit .dev.vars.
+DEV_BYPASS_ACCESS=true
+DEV_USER_EMAIL=dev@localhost
+# Point to Produção Restrita while developing.
+NFSE_ENVIRONMENT=homologacao
+# Certificate: run `node scripts/upload-certificate.mjs --local path/to/cert.pfx` to fill these.
+CERT_PASSWORD=
+CERT_PFX_B64_1=
