@@ -4,7 +4,7 @@ A local app to issue Brazilian service invoices (NFS-e) through the **Sistema Na
 
 - **Templates** hold the client, the service codes (cTribNac / NBS), taxes, the IBS/CBS classification, the currency, and a description with placeholders such as `{{month}} {{ano}}`.
 - **One click**: pick a template, check the preview, issue. Foreign-currency invoices are converted with the Banco Central PTAX rate of the previous business day, which you can override.
-- **Exports** support foreign clients (NIF and an address abroad), the `comExt` group and `tribISSQN = 3`.
+- **Exports** support foreign clients (NIF and an address abroad), the `comExt` group and `tribISSQN = 3`. An export can be priced in a foreign currency (converted with PTAX) or directly in BRL (`tpMoeda` 790, the Real in the Banco Central table, with the BRL value and no conversion).
 - **Safe retries**: each click carries an idempotency key, and each invoice keeps its DPS number. A retry asks SEFIN whether that DPS already exists before sending again, so a note is never issued twice.
 - **After issuing** you get a printable DANFSe, the XML, a public lookup link and cancellation.
 
